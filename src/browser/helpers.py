@@ -1,15 +1,30 @@
 from browser.driver import ChessDriver
+from engine import create_engine
 
 from constants import Chess
-
-from browser.humanize import Humanize
 
 from config import settings
 
 
-async def run_driver(
-    url: str = Chess.ONLINE
-):
-    driver = ChessDriver(settings.CHESS_PROFILE_DIR)
+def _get_mode_url(name: str):
+    match name:
+        case "competitive":
+            url = Chess.COMPETITIVE
+        case "computer":
+            url = Chess.COMPUTER
+        case "online":
+            url = Chess.ONLINE
+        case _:
+            raise ValueError(f"Unknown mode: {name}")
 
-    await driver.run(url)
+    return url
+
+
+async def run_driver(engine: str, mode: str):
+    driver = ChessDriver(
+        create_engine(engine), settings.CHESS_PROFILE_DIR
+    )
+
+    await driver.run(
+        url=_get_mode_url(mode)
+    )

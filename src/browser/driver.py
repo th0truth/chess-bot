@@ -1,10 +1,9 @@
 from typing import Optional, Literal
 from collections.abc import AsyncGenerator
-import sys
 
 from patchright.async_api import (
     Playwright, BrowserContext, Error,
-    Page, Locator, async_playwright
+    Page, async_playwright
 )
 
 from logger import get_logger
@@ -14,7 +13,7 @@ from constants import Chess
 from browser.parser import BoardParser
 from browser.humanize import Humanize
 
-from engine import StockfishEngine
+from engine import ChessEngine
 
 
 logger = get_logger(__name__)
@@ -23,10 +22,12 @@ logger = get_logger(__name__)
 class ChessDriver:
     def __init__(
         self,
-        profile_dir: Optional[str] = None
+        chess_engine: ChessEngine,
+        profile_dir: Optional[str] = None,
     ):
         self._pw: Optional[Playwright] = None
         self._context: Optional[BrowserContext] = None
+        self._chess_engine = chess_engine
         self.profile_dir = profile_dir
 
     async def connect(self):
@@ -161,7 +162,7 @@ class ChessDriver:
                     f"[MATCH JOINED] Playing as: {my_color}"
                 )
 
-                async with StockfishEngine() as engine:
+                async with self._chess_engine as engine:
                     async for fen in self._parse_board(page):
                         if not fen:
                             break

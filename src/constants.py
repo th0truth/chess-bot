@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
-
 LOGGER_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 
+GAME_MODES = ["computer", "online", "competitive"] 
 
 @dataclass
 class Chess:
