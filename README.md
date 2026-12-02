@@ -1,6 +1,6 @@
 # chess-bot
 
-Stealth [Chess.com](https://www.chess.com/) asynchronous bot powered by [Stockfish Engine](https://stockfishchess.org/), Patchright (undetected Playwright), and a Flask RESTful API.
+Stealth [Chess.com](https://www.chess.com/) asynchronous bot powered by [Stockfish Engine](https://stockfishchess.org/) and [Maia3](https://github.com/CSSLab/maia3), Patchright (undetected Playwright), and a Flask RESTful API.
 
 ## Features
 
@@ -17,6 +17,7 @@ Stealth [Chess.com](https://www.chess.com/) asynchronous bot powered by [Stockfi
 - [uv](https://docs.astral.sh/uv/)
 - Google Chrome installed locally
 - [Stockfish binary](https://stockfishchess.org/download/)
+- [Maia3](https://github.com/CSSLab/maia3)
 
 ---
 
@@ -39,6 +40,9 @@ CHESS_PROFILE_DIR=/path/to/chrome/user-data
 
 # Path to the Stockfish executable
 STOCKFISH_ENGINE_PATH=/usr/games/stockfish
+
+# Path to the Maia3 executable
+MAIA3-ENGINE_PATH=/usr/games/maia3
 ```
 
 ---
@@ -62,7 +66,7 @@ uv run flask --app src.web.app run
 curl http://localhost:5000/api/v1/bot/start
 
 # or via CLI
-python3 scripts/run_bot.py
+python3 scripts/start_bot.py -h -e {stockfish,maia3} [-m {computer,online,competitive}]
 ```
 
 ---
