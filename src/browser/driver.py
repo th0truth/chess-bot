@@ -10,6 +10,8 @@ from logger import get_logger
 
 from constants import Chess 
 
+from errors import ChessDriverConnectionError
+
 from browser.parser import BoardParser
 from browser.humanize import Humanize
 
@@ -59,14 +61,15 @@ class ChessDriver:
                 "close", lambda _: setattr(self, "_context", None)
             )
         except Exception as e:
-            logger.error(
-                f"Failed to initialize ChessDriver connection: {e}",
-                exc_info=True
+            err = ChessDriverConnectionError.from_exception(
+                e, self.profile_dir
             )
-            
+
+            logger.error(str(err), exc_info=True)
+
             await self.close()
 
-            raise
+            raise err from e
 
 
     async def close(self):
@@ -76,9 +79,7 @@ class ChessDriver:
             try:
                 await self._context.close()
             except Exception as e:
-                logger.debug(
-                    f"Context close failed: {e}"
-                )
+                logger.debug(f"Context close failed: {e}")
             
             self._context = None
 
@@ -86,9 +87,7 @@ class ChessDriver:
             try:
                 await self._pw.stop()
             except Exception as e:
-                logger.debug(
-                    f"[-] Playwright close failed: {e}"
-                )
+                logger.debug(f"Playwright close failed: {e}")
                 
             self._pw = None
 
@@ -100,12 +99,11 @@ class ChessDriver:
 
         if not self._context:
             logger.warning(
-                "[-] ChessDriver disconnected - reconnecting..."
+                "Browser context closed unexpectedly - reconnecting..."
             )
 
         await self.close()
         await self.connect()
-
 
     async def run(self, url: str):
         await self._ensure_connected()
@@ -119,18 +117,17 @@ class ChessDriver:
         try:
             await page.goto(url, wait_until="domcontentloaded")
         except Exception as e:
-            logger.warning(
-                f"[-] Failed to load {url}: {e}"
-            )
+            logger.warning(f"Failed to load {url}: {e}")
 
+        await self._start_game(page, url)
+
+    async def _start_game(self, page: Page, url: str):
         match url:
             case Chess.ONLINE:
                 await Humanize.click_start_game(page)
-
                 await page.wait_for_url(
                     f"{Chess.COMPETITIVE}/**", timeout=60000
                 )
-
                 await self._activate_bot(page)
             case Chess.COMPUTER:
                 await self._activate_bot(page)
