@@ -2,14 +2,15 @@
 
 Stealth [Chess.com](https://www.chess.com/) asynchronous bot powered by [Stockfish Engine](https://stockfishchess.org/) and [Maia3](https://github.com/CSSLab/maia3), Patchright (undetected Playwright), and a Flask RESTful API.
 
+![demo](assets/stockfish-demo.gif)
+
+
 ## Features
 
 - **Stealth Automation**: Uses [`Patchright`](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) with persistent Chrome profiles to bypass Cloudflare CAPTCHA and human-like movements to avoid detections.
 - **Board Parsing**: Real-time DOM board scraping and FEN generation from active Chess.com matches.
 - **Engine Analysis**: Stockfish integration via [`python-chess`](https://python-chess.readthedocs.io/en/latest/) for move evaluation.
 - **Dual Control**: Run directly via CLI script or trigger through a local Flask RESTful API.
-
----
 
 ## Requirements
 
