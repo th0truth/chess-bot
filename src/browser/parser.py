@@ -1,5 +1,7 @@
 from typing import List, Dict
 
+from browser.js import GET_RAW_PIECES_JS
+
 from patchright.async_api import Page
 
 
@@ -59,34 +61,4 @@ class BoardParser:
 
     @staticmethod
     async def _extract_raw_pieces(page: Page) -> List[Dict[str, str]]:
-        js_code = """
-            () => {
-                const pieces = [];
-                const pieceElements = document.querySelectorAll(
-                    'wc-chess-board .piece'
-                );
-                
-                pieceElements.forEach(el => {
-                        const classes = Array.from(el.classList);                
-                        const pieceClass = classes.find(
-                            c => /^[wb][pnbrqk]$/.test(c)
-                        );
-                        const squareClass = classes.find(
-                            c => /^square-\\d{2}$/.test(c)
-                        );
-
-                        if (pieceClass && squareClass) {
-                            const squareCoord = squareClass.replace(
-                                'square-', ''
-                            );
-                            pieces.push(
-                                { piece: pieceClass, square: squareCoord }
-                            );
-                        }
-                });       
-
-                return pieces;
-            }
-        """
-
-        return await page.evaluate(js_code)
+        return await page.evaluate(GET_RAW_PIECES_JS)

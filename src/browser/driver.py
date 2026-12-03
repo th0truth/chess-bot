@@ -14,6 +14,7 @@ from errors import ChessDriverConnectionError
 
 from browser.parser import BoardParser
 from browser.humanize import Humanize
+from browser.js import GET_ACTIVE_TURN_JS
 
 from engine import ChessEngine
 
@@ -221,48 +222,8 @@ class ChessDriver:
         self, page: Page
     ) -> Literal["w", "b"]:
            return await page.evaluate(
-                """
-                () => {
-                        const moveNodes = document.querySelectorAll(
-                            'vertical-move-list .node, .move-list-component .node, wc-move-list .node, [data-ply]'
-                        );
-                        if (moveNodes.length > 0) {
-                            return moveNodes.length % 2 === 0 ? 'w' : 'b';
-                        }
-
-                        const highlightEls = document.querySelectorAll('wc-chess-board .highlight');
-                        if (!highlightEls || highlightEls.length < 2) {
-                            return 'w';
-                        }
-
-                        const highlightSquares = [];
-                        highlightEls.forEach(el => {
-                            const sqClass = Array.from(el.classList).find(c => /^square-\\d{2}$/.test(c));
-                            if (sqClass) highlightSquares.push(sqClass.replace('square-', ''));
-                        });
-
-                        const pieces = document.querySelectorAll('wc-chess-board .piece');
-                        for (const piece of pieces) {
-                            const classes = Array.from(piece.classList);
-                            const sqClass = classes.find(c => /^square-\\d{2}$/.test(c));
-                            if (!sqClass) continue;
-                            const sq = sqClass.replace('square-', '');
-
-                                    if (highlightSquares.includes(sq)) {
-                                        const pieceType = classes.find(c => /^[wb][pnbrqk]$/.test(c));
-                                        if (pieceType) {
-                                            // If White just moved, next turn is Black ('b')
-                                            // If Black just moved, next turn is White ('w')
-                                            return pieceType[0] === 'w' ? 'b' : 'w';
-                            }
-                            }
-                                }
-
-                        return 'w';
-                    }
-    		    """
+               GET_ACTIVE_TURN_JS
             )
-
 
     async def _is_game_finished(self, page: Page) -> bool:
         return await page.locator(
