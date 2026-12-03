@@ -1,5 +1,3 @@
-from config import settings
-
 from .base import ChessEngine
 
 
