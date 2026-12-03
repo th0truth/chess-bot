@@ -22,7 +22,7 @@ class ChessEngine(ABC):
     async def __aenter__(self):
         if not self.path:
             raise ValueError(
-                f"[-] {self._name} is not configured."
+                f"{self._name} is not configured."
             )
 
         if not self._engine:
@@ -30,7 +30,7 @@ class ChessEngine(ABC):
                 self.path
             )
 
-        logger.info(f"[+] {self._name} connected.")
+        logger.info(f"{self._name} connected.")
 
         return self
 
@@ -39,10 +39,20 @@ class ChessEngine(ABC):
             await self._engine.quit()
             self._engine = None
 
+    async def _reconnect(self):
+        if not self._engine:
+            await self.__aenter__()
+
     async def get_best_move(
         self, fen: str, time_limit: float = 0.2, *, chess960: bool = False
     ) -> Optional[Dict[str, Any]]:
-        board = chess.Board(fen, chess960=chess960)
+        try:
+            board = chess.Board(fen, chess960=chess960)
+        except ValueError as e:
+            logger.warning(f"Invalid FEN {fen}: {e}")
+
+            return
+         
         time_limit = chess.engine.Limit(time_limit)
 
         if not board.is_valid():
@@ -53,19 +63,27 @@ class ChessEngine(ABC):
 
         try:
             result = await self._engine.play(board, time_limit)
-            best_move_uci = result.move.uci()
-
-            return {
-                "move": best_move_uci,
-                "from_square": best_move_uci[:2],
-                "to_square": best_move_uci[2:4]
-            }
-        except Exception as e:
+        except chess.engine.EngineError as e:
             logger.warning(
-                f"Engine connection dropped: {e}, reconnecting..."
+                f"{self._name} process terminated: {e} - reconnecting..."
             )
 
-            self._engine = None
-            await self.__aenter__()
-            
+            await self._reconnect()
+
             return
+        except (chess.engine.EngineError, BrokenPipeError, OSError) as e:
+            logger.warning(
+                f"{self._name} communication error: {e} - reconnecting..."
+            )
+
+            await self._reconnect()
+   
+            return
+        
+        best_move_uci = result.move.uci()
+        
+        return {
+            "move": best_move_uci,
+            "from_square": best_move_uci[:2],
+            "to_square": best_move_uci[2:4]
+            }

@@ -10,8 +10,13 @@ from logger import get_logger
 
 from constants import Chess 
 
+from errors import ChessDriverConnectionError
+
 from browser.parser import BoardParser
 from browser.humanize import Humanize
+from browser.js import (
+    GET_GAME_OVER_JS, GET_ACTIVE_TURN_JS
+)
 
 from engine import ChessEngine
 
@@ -59,14 +64,15 @@ class ChessDriver:
                 "close", lambda _: setattr(self, "_context", None)
             )
         except Exception as e:
-            logger.error(
-                f"Failed to initialize ChessDriver connection: {e}",
-                exc_info=True
+            err = ChessDriverConnectionError.from_exception(
+                e, self.profile_dir
             )
-            
+
+            logger.error(str(err), exc_info=True)
+
             await self.close()
 
-            raise
+            raise err from e
 
 
     async def close(self):
@@ -76,9 +82,7 @@ class ChessDriver:
             try:
                 await self._context.close()
             except Exception as e:
-                logger.debug(
-                    f"Context close failed: {e}"
-                )
+                logger.debug(f"Context close failed: {e}")
             
             self._context = None
 
@@ -86,9 +90,7 @@ class ChessDriver:
             try:
                 await self._pw.stop()
             except Exception as e:
-                logger.debug(
-                    f"[-] Playwright close failed: {e}"
-                )
+                logger.debug(f"Playwright close failed: {e}")
                 
             self._pw = None
 
@@ -100,12 +102,11 @@ class ChessDriver:
 
         if not self._context:
             logger.warning(
-                "[-] ChessDriver disconnected - reconnecting..."
+                "Browser context closed unexpectedly - reconnecting..."
             )
 
         await self.close()
         await self.connect()
-
 
     async def run(self, url: str):
         await self._ensure_connected()
@@ -119,18 +120,17 @@ class ChessDriver:
         try:
             await page.goto(url, wait_until="domcontentloaded")
         except Exception as e:
-            logger.warning(
-                f"[-] Failed to load {url}: {e}"
-            )
+            logger.warning(f"Failed to load {url}: {e}")
 
+        await self._start_game(page, url)
+
+    async def _start_game(self, page: Page, url: str):
         match url:
             case Chess.ONLINE:
                 await Humanize.click_start_game(page)
-
                 await page.wait_for_url(
                     f"{Chess.COMPETITIVE}/**", timeout=60000
                 )
-
                 await self._activate_bot(page)
             case Chess.COMPUTER:
                 await self._activate_bot(page)
@@ -186,9 +186,7 @@ class ChessDriver:
                                 )
 
                 await page.locator(
-                    ".game-over-modal-shell-container,"
-                    ".game-over-dialog-component,"
-                    ".board-dialog-component"
+                    GET_GAME_OVER_JS
                 ).wait_for(state="hidden")
 
                 await page.wait_for_timeout(5000)
@@ -224,52 +222,8 @@ class ChessDriver:
         self, page: Page
     ) -> Literal["w", "b"]:
            return await page.evaluate(
-                """
-                () => {
-                        const moveNodes = document.querySelectorAll(
-                            'vertical-move-list .node, .move-list-component .node, wc-move-list .node, [data-ply]'
-                        );
-                        if (moveNodes.length > 0) {
-                            return moveNodes.length % 2 === 0 ? 'w' : 'b';
-                        }
-
-                        const highlightEls = document.querySelectorAll('wc-chess-board .highlight');
-                        if (!highlightEls || highlightEls.length < 2) {
-                            return 'w';
-                        }
-
-                        const highlightSquares = [];
-                        highlightEls.forEach(el => {
-                            const sqClass = Array.from(el.classList).find(c => /^square-\\d{2}$/.test(c));
-                            if (sqClass) highlightSquares.push(sqClass.replace('square-', ''));
-                        });
-
-                        const pieces = document.querySelectorAll('wc-chess-board .piece');
-                        for (const piece of pieces) {
-                            const classes = Array.from(piece.classList);
-                            const sqClass = classes.find(c => /^square-\\d{2}$/.test(c));
-                            if (!sqClass) continue;
-                            const sq = sqClass.replace('square-', '');
-
-                                    if (highlightSquares.includes(sq)) {
-                                        const pieceType = classes.find(c => /^[wb][pnbrqk]$/.test(c));
-                                        if (pieceType) {
-                                            // If White just moved, next turn is Black ('b')
-                                            // If Black just moved, next turn is White ('w')
-                                            return pieceType[0] === 'w' ? 'b' : 'w';
-                            }
-                            }
-                                }
-
-                        return 'w';
-                    }
-    		    """
+               GET_ACTIVE_TURN_JS
             )
 
-
     async def _is_game_finished(self, page: Page) -> bool:
-        return await page.locator(
-            ".game-over-modal-shell-container,"
-            ".game-over-dialog-component,"
-            ".board-dialog-component"
-        ).is_visible()
+        return await page.locator(GET_GAME_OVER_JS).is_visible()
