@@ -14,7 +14,9 @@ from errors import ChessDriverConnectionError
 
 from browser.parser import BoardParser
 from browser.humanize import Humanize
-from browser.js import GET_ACTIVE_TURN_JS
+from browser.js import (
+    GET_GAME_OVER_JS, GET_ACTIVE_TURN_JS
+)
 
 from engine import ChessEngine
 
@@ -184,9 +186,7 @@ class ChessDriver:
                                 )
 
                 await page.locator(
-                    ".game-over-modal-shell-container,"
-                    ".game-over-dialog-component,"
-                    ".board-dialog-component"
+                    GET_GAME_OVER_JS
                 ).wait_for(state="hidden")
 
                 await page.wait_for_timeout(5000)
@@ -226,8 +226,4 @@ class ChessDriver:
             )
 
     async def _is_game_finished(self, page: Page) -> bool:
-        return await page.locator(
-            ".game-over-modal-shell-container,"
-            ".game-over-dialog-component,"
-            ".board-dialog-component"
-        ).is_visible()
+        return await page.locator(GET_GAME_OVER_JS).is_visible()

@@ -1,3 +1,9 @@
+GET_GAME_OVER_JS = r"""
+.game-over-modal-shell-container,
+.game-over-dialog-component,
+.board-dialog-component
+"""
+
 GET_ACTIVE_TURN_JS = r"""
     () => {
         const MOVE_SELECTOR = [
