@@ -12,8 +12,6 @@ Stealth [Chess.com](https://www.chess.com/) asynchronous bot powered by [Stockfi
 - **Engine Analysis**: Stockfish integration via [`python-chess`](https://python-chess.readthedocs.io/en/latest/) for move evaluation.
 - **Dual Control**: Run directly via CLI script or trigger through a local Flask RESTful API.
 
----
-
 ## Requirements
 
 - Python 3.13+
